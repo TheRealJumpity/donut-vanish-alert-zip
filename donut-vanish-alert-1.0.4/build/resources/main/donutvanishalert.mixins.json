@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "package": "dev.jumpity.donutvanishalert.mixin",
+  "client": [
+    "EnvironmentAttributeProbeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
