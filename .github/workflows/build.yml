@@ -1,0 +1,33 @@
+name: Build Fabric mod
+
+on:
+  push:
+    paths:
+      - "donut-vanish-alert/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "donut-vanish-alert/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: donut-vanish-alert
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.1"
+      - name: Build mod
+        run: gradle build
