@@ -39,6 +39,6 @@ public final class DonutVanishAlertClient implements ClientModInitializer {
                 GuardianOverlay::render
         );
 
-        LOGGER.info("[AxOO] Client loaded with world-space Guardian rendering.");
+        LOGGER.info("[AxOO] Client loaded with the vanilla Elder Guardian apparition and curse sound.");
     }
 }
