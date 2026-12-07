@@ -1,11 +1,9 @@
 package dev.jumpity.donutvanishalert;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -15,7 +13,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class WorldSpaceGuardianRenderer {
     private static final List<Target> TARGETS = new CopyOnWriteArrayList<>();
-    private static final int FULL_BRIGHT = 0x00F000F0;
 
     private WorldSpaceGuardianRenderer() {}
 
@@ -85,19 +82,6 @@ public final class WorldSpaceGuardianRenderer {
                     }
             );
 
-            // Both labels are submitted as world nameplates, not HUD text.
-            PoseStack labelPose = new PoseStack();
-            labelPose.translate(dx, dy + 3.15, dz);
-            collector.submitNameTag(
-                    labelPose, Vec3.ZERO, 0,
-                    Component.literal(target.name()).withStyle(ChatFormatting.RED),
-                    true, FULL_BRIGHT, camera
-            );
-            collector.submitNameTag(
-                    labelPose, new Vec3(0.0, -0.28, 0.0), 0,
-                    Component.literal("WATCHING YOU").withStyle(ChatFormatting.RED),
-                    true, FULL_BRIGHT, camera
-            );
         }
     }
 
