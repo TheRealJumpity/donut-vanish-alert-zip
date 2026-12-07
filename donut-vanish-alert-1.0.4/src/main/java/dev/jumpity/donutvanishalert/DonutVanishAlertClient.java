@@ -5,6 +5,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -33,12 +34,14 @@ public final class DonutVanishAlertClient implements ClientModInitializer {
             while (menuKey.consumeClick()) client.gui.setScreen(new VanishAlertScreen());
         });
 
-        // Guardian apparition is emitted with Minecraft's vanilla elder-guardian particle.
+        // Submit the detected players' enlarged skin heads and blue tracers in world space.
+        LevelRenderEvents.COLLECT_SUBMITS.register(WorldSpaceGuardianRenderer::render);
+
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(MOD_ID, "nearby_players"),
                 GuardianOverlay::render
         );
 
-        LOGGER.info("[AxOO] Client loaded with the vanilla Elder Guardian apparition and curse sound.");
+        LOGGER.info("[AxOO] Client loaded with player-skin Guardian visuals and the Elder Guardian curse sound.");
     }
 }
