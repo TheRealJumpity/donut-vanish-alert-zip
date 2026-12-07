@@ -1,0 +1,27 @@
+name: Build AxOO Client
+
+on:
+  push:
+    paths:
+      - "donut-vanish-alert-1.0.4/**"
+      - ".github/workflows/build-axoo.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Build mod
+        working-directory: donut-vanish-alert-1.0.4
+        shell: pwsh
+        run: .\gradlew.bat build
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: axoo-client-1.0.7
+          path: donut-vanish-alert-1.0.4/build/libs/*.jar
