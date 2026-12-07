@@ -5,7 +5,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -16,6 +15,9 @@ import java.util.UUID;
 
 public final class VanishDetector {
     private static final long SCAN_INTERVAL_MS = 250L;
+    private static final long TITLE_DELAY_MS = 700L;
+    private static String pendingTitleName;
+    private static long pendingTitleAt;
     private static long lastScan;
     private static final Map<UUID, String> nearbyPlayers = new LinkedHashMap<>();
     private static final Map<UUID, Long> lastAlert = new LinkedHashMap<>();
@@ -25,11 +27,23 @@ public final class VanishDetector {
     public static void tick(Minecraft client) {
         if (!VanishAlertConfig.enabled) {
             nearbyPlayers.clear();
+            pendingTitleName = null;
+            pendingTitleAt = 0L;
             GuardianOverlay.setNearbyPlayers(List.of());
             return;
         }
 
         long now = Util.getMillis();
+
+        // Show the title only after the camera-space player head has appeared first.
+        if (pendingTitleName != null && client.player != null && now >= pendingTitleAt) {
+            client.gui.hud.setTimes(10, Math.max(1, VanishAlertConfig.alertDurationSeconds) * 20, 10);
+            client.gui.hud.setTitle(Component.literal(pendingTitleName));
+            client.gui.hud.setSubtitle(Component.literal("is watching you."));
+            pendingTitleName = null;
+            pendingTitleAt = 0L;
+        }
+
         if (now - lastScan < SCAN_INTERVAL_MS) return;
         lastScan = now;
 
@@ -108,9 +122,8 @@ public final class VanishDetector {
             }
             if (client.player != null) {
                 // Local HUD title/subtitle: this is visual-only and sends no chat command.
-                client.gui.hud.setTimes(10, Math.max(1, VanishAlertConfig.alertDurationSeconds) * 20, 10);
-                client.gui.hud.setTitle(Component.literal(name).withStyle(ChatFormatting.RED));
-                client.gui.hud.setSubtitle(Component.literal("is watching you.").withStyle(ChatFormatting.RED));
+                pendingTitleName = name;
+                pendingTitleAt = Util.getMillis() + TITLE_DELAY_MS;
                 // Keep the vanilla Elder Guardian curse sound, without spawning its apparition.
                 client.player.playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.0F, 1.0F);
             }
