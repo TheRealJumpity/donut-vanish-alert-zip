@@ -4,8 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -25,6 +25,7 @@ public final class VanishDetector {
     public static void tick(Minecraft client) {
         if (!VanishAlertConfig.enabled) {
             nearbyPlayers.clear();
+            WorldSpaceGuardianRenderer.setTargets(List.of());
             GuardianOverlay.setNearbyPlayers(List.of());
             return;
         }
@@ -36,6 +37,7 @@ public final class VanishDetector {
         LocalPlayer local = client.player;
         if (local == null || client.level == null) {
             nearbyPlayers.clear();
+            WorldSpaceGuardianRenderer.setTargets(List.of());
             GuardianOverlay.setNearbyPlayers(List.of());
             return;
         }
@@ -54,6 +56,19 @@ public final class VanishDetector {
             if (VanishAlertConfig.isIgnored(name)) continue;
             current.put(player.getUUID(), player);
         }
+
+        // Feed the live player skin textures and positions to the world-space head renderer.
+        List<WorldSpaceGuardianRenderer.Target> guardianTargets = new ArrayList<>();
+        for (AbstractClientPlayer player : current.values()) {
+            var skin = player.getSkin();
+            var skinTexture = skin == null || skin.body() == null ? null : skin.body().texturePath();
+            guardianTargets.add(new WorldSpaceGuardianRenderer.Target(
+                    player.getName().getString(),
+                    player.getX(), player.getY(), player.getZ(),
+                    skinTexture
+            ));
+        }
+        WorldSpaceGuardianRenderer.setTargets(guardianTargets);
 
         // Trigger the configured alert only on area entry, independent of gamemode.
         for (Map.Entry<UUID, AbstractClientPlayer> entry : current.entrySet()) {
@@ -94,15 +109,12 @@ public final class VanishDetector {
                 String message = format(VanishAlertConfig.chatTemplate, name, reason);
                 client.player.sendSystemMessage(Component.literal(message));
             }
-            if (client.player != null && client.level != null) {
-                // Use Minecraft's own Elder Guardian appearance particle: the same
-                // full 3D apparition shown when Mining Fatigue is inflicted.
-                client.level.addParticle(
-                        ParticleTypes.ELDER_GUARDIAN,
-                        client.player.getX(), client.player.getY(), client.player.getZ(),
-                        0.0, 0.0, 0.0
-                );
-                // The exact vanilla Elder Guardian curse sound.
+            if (client.player != null) {
+                // Local HUD title/subtitle: this is visual-only and sends no chat command.
+                client.gui.hud.setTimes(10, Math.max(1, VanishAlertConfig.alertDurationSeconds) * 20, 10);
+                client.gui.hud.setTitle(Component.literal(name).withStyle(ChatFormatting.RED));
+                client.gui.hud.setSubtitle(Component.literal("is watching you.").withStyle(ChatFormatting.RED));
+                // Keep the vanilla Elder Guardian curse sound, without spawning its apparition.
                 client.player.playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.0F, 1.0F);
             }
             DonutVanishAlertClient.LOGGER.info("Player entered Guardian range: {} ({})", name, reason);
