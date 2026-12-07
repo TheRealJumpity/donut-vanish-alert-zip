@@ -77,18 +77,18 @@ public final class VanishDetector {
 
     public static void triggerTestAlert(Minecraft client) {
         if (client.player != null) {
-            alert(client, "Test player", null, "test alert");
+            alert(client, "Test player", "test alert");
         }
     }
 
     private static void alert(Minecraft client, AbstractClientPlayer player) {
         String reason = player.isInvisible() && VanishAlertConfig.alertOnInvisibleFlag
                 ? "invisible player detected" : "player entered detection area";
-        alert(client, player.getName().getString(), player.getSkin().body().texturePath(), reason);
+        alert(client, player.getName().getString(), reason);
         lastAlert.put(player.getUUID(), Util.getMillis());
     }
 
-    private static void alert(Minecraft client, String name, Identifier skin, String reason) {
+    private static void alert(Minecraft client, String name, String reason) {
         client.execute(() -> {
             if (VanishAlertConfig.announceInChat && client.player != null) {
                 String message = format(VanishAlertConfig.chatTemplate, name, reason);
