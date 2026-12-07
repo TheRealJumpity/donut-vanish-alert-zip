@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "donutvanishalert",
   "version": "${version}",
-  "name": "Donut Vanish Alert",
-  "description": "Client-side nearby player alert overlay and settings screen.",
+  "name": "[AxOO] Client",
+  "description": "Client-side Guardian alerts, nearby player tracking, and visual settings.",
   "authors": [
     "Jumpity"
   ],
