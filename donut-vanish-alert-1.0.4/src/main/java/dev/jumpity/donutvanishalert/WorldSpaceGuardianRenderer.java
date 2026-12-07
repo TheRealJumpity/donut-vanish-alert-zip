@@ -76,10 +76,12 @@ public final class WorldSpaceGuardianRenderer {
                     (pose, buffer) -> {
                         buffer.addVertex(pose, 0.0F, 0.0F, 0.0F)
                                 .setColor(55, 145, 255, 245)
-                                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+                                .setNormal(pose, 0.0F, 1.0F, 0.0F)
+                                .setLineWidth(2.0F);
                         buffer.addVertex(pose, 0.0F, 2.1F, 0.0F)
                                 .setColor(55, 145, 255, 245)
-                                .setNormal(pose, 0.0F, 1.0F, 0.0F);
+                                .setNormal(pose, 0.0F, 1.0F, 0.0F)
+                                .setLineWidth(2.0F);
                     }
             );
 
