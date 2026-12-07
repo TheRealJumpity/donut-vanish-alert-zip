@@ -4,7 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 
 import java.util.ArrayList;
@@ -25,7 +26,6 @@ public final class VanishDetector {
         if (!VanishAlertConfig.enabled) {
             nearbyPlayers.clear();
             GuardianOverlay.setNearbyPlayers(List.of());
-            WorldSpaceGuardianRenderer.setTargets(List.of());
             return;
         }
 
@@ -37,7 +37,6 @@ public final class VanishDetector {
         if (local == null || client.level == null) {
             nearbyPlayers.clear();
             GuardianOverlay.setNearbyPlayers(List.of());
-            WorldSpaceGuardianRenderer.setTargets(List.of());
             return;
         }
 
@@ -66,20 +65,13 @@ public final class VanishDetector {
         }
 
         nearbyPlayers.clear();
-        List<WorldSpaceGuardianRenderer.Target> targets = new ArrayList<>();
         for (Map.Entry<UUID, AbstractClientPlayer> entry : current.entrySet()) {
             AbstractClientPlayer player = entry.getValue();
             nearbyPlayers.put(entry.getKey(), player.getName().getString());
-            targets.add(new WorldSpaceGuardianRenderer.Target(
-                    player.getName().getString(),
-                    player.getX(), player.getY(), player.getZ(),
-                    player.getSkin().body().texturePath()
-            ));
         }
 
         GuardianOverlay.setNearbyPlayers(VanishAlertConfig.showNearbyList
                 ? new ArrayList<>(nearbyPlayers.values()) : List.of());
-        WorldSpaceGuardianRenderer.setTargets(targets);
         lastAlert.entrySet().removeIf(entry -> now - entry.getValue() > 300_000L);
     }
 
@@ -101,6 +93,17 @@ public final class VanishDetector {
             if (VanishAlertConfig.announceInChat && client.player != null) {
                 String message = format(VanishAlertConfig.chatTemplate, name, reason);
                 client.player.sendSystemMessage(Component.literal(message));
+            }
+            if (client.player != null && client.level != null) {
+                // Use Minecraft's own Elder Guardian appearance particle: the same
+                // full 3D apparition shown when Mining Fatigue is inflicted.
+                client.level.addParticle(
+                        ParticleTypes.ELDER_GUARDIAN,
+                        client.player.getX(), client.player.getY(), client.player.getZ(),
+                        0.0, 0.0, 0.0
+                );
+                // The exact vanilla Elder Guardian curse sound.
+                client.player.playSound(SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 1.0F, 1.0F);
             }
             DonutVanishAlertClient.LOGGER.info("Player entered Guardian range: {} ({})", name, reason);
         });
