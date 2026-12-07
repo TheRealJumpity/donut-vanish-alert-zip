@@ -25,7 +25,6 @@ public final class VanishDetector {
     public static void tick(Minecraft client) {
         if (!VanishAlertConfig.enabled) {
             nearbyPlayers.clear();
-            WorldSpaceGuardianRenderer.setTargets(List.of());
             GuardianOverlay.setNearbyPlayers(List.of());
             return;
         }
@@ -37,7 +36,6 @@ public final class VanishDetector {
         LocalPlayer local = client.player;
         if (local == null || client.level == null) {
             nearbyPlayers.clear();
-            WorldSpaceGuardianRenderer.setTargets(List.of());
             GuardianOverlay.setNearbyPlayers(List.of());
             return;
         }
@@ -56,19 +54,6 @@ public final class VanishDetector {
             if (VanishAlertConfig.isIgnored(name)) continue;
             current.put(player.getUUID(), player);
         }
-
-        // Feed the live player skin textures and positions to the world-space head renderer.
-        List<WorldSpaceGuardianRenderer.Target> guardianTargets = new ArrayList<>();
-        for (AbstractClientPlayer player : current.values()) {
-            var skin = player.getSkin();
-            var skinTexture = skin == null || skin.body() == null ? null : skin.body().texturePath();
-            guardianTargets.add(new WorldSpaceGuardianRenderer.Target(
-                    player.getName().getString(),
-                    player.getX(), player.getY(), player.getZ(),
-                    skinTexture
-            ));
-        }
-        WorldSpaceGuardianRenderer.setTargets(guardianTargets);
 
         // Trigger the configured alert only on area entry, independent of gamemode.
         for (Map.Entry<UUID, AbstractClientPlayer> entry : current.entrySet()) {
@@ -92,19 +77,31 @@ public final class VanishDetector {
 
     public static void triggerTestAlert(Minecraft client) {
         if (client.player != null) {
-            alert(client, "Test player", "test alert");
+            var skin = client.player.getSkin();
+            var skinTexture = skin == null || skin.body() == null ? null : skin.body().texturePath();
+            alert(client, "Test player", "test alert", skinTexture);
         }
     }
 
     private static void alert(Minecraft client, AbstractClientPlayer player) {
         String reason = player.isInvisible() && VanishAlertConfig.alertOnInvisibleFlag
                 ? "invisible player detected" : "player entered detection area";
-        alert(client, player.getName().getString(), reason);
+        var skin = player.getSkin();
+        var skinTexture = skin == null || skin.body() == null ? null : skin.body().texturePath();
+        alert(client, player.getName().getString(), reason, skinTexture);
         lastAlert.put(player.getUUID(), Util.getMillis());
     }
 
     private static void alert(Minecraft client, String name, String reason) {
+        var skin = client.player == null ? null : client.player.getSkin();
+        var skinTexture = skin == null || skin.body() == null ? null : skin.body().texturePath();
+        alert(client, name, reason, skinTexture);
+    }
+
+    private static void alert(Minecraft client, String name, String reason,
+                              net.minecraft.resources.Identifier skinTexture) {
         client.execute(() -> {
+            WorldSpaceGuardianRenderer.trigger(skinTexture);
             if (VanishAlertConfig.announceInChat && client.player != null) {
                 String message = format(VanishAlertConfig.chatTemplate, name, reason);
                 client.player.sendSystemMessage(Component.literal(message));
