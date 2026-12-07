@@ -1,104 +1,106 @@
 package dev.jumpity.donutvanishalert;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Util;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-
+/**
+ * Replaces the vanilla Elder Guardian apparition visually with the detected
+ * player's skin face. Its transform and fade follow the vanilla apparition:
+ * camera-relative, in front of the camera, rotating and fading over 30 ticks.
+ */
 public final class WorldSpaceGuardianRenderer {
-    private static final List<Target> TARGETS = new CopyOnWriteArrayList<>();
+    private static final long EFFECT_DURATION_MS = 1500L;
+
+    private static volatile Identifier activeSkin;
+    private static volatile long effectStartedAt;
 
     private WorldSpaceGuardianRenderer() {}
 
-    public record Target(String name, double x, double y, double z, Identifier skin) {}
+    public static void trigger(Identifier skin) {
+        if (skin == null) {
+            clear();
+            return;
+        }
 
-    public static void setTargets(List<Target> targets) {
-        TARGETS.clear();
-        TARGETS.addAll(targets);
+        activeSkin = skin;
+        effectStartedAt = Util.getMillis();
+    }
+
+    public static void clear() {
+        activeSkin = null;
+        effectStartedAt = 0L;
     }
 
     public static void render(LevelRenderContext context) {
-        if (!VanishAlertConfig.enabled || TARGETS.isEmpty()) return;
+        if (!VanishAlertConfig.enabled) {
+            clear();
+            return;
+        }
+
+        Identifier skin = activeSkin;
+        if (skin == null) return;
 
         CameraRenderState camera = context.levelState().cameraRenderState;
         if (camera == null || !camera.initialized) return;
 
-        Vec3 cameraPos = camera.pos;
-        SubmitNodeCollector collector = context.submitNodeCollector();
-
-        for (Target target : TARGETS) {
-            if (target.skin() == null) continue;
-
-            double dx = target.x() - cameraPos.x;
-            double dy = target.y() - cameraPos.y;
-            double dz = target.z() - cameraPos.z;
-            double distanceSq = dx * dx + dy * dy + dz * dz;
-            if (distanceSq > 96.0 * 96.0) continue;
-
-            float distance = (float) Math.sqrt(distanceSq);
-            float size = Math.max(1.0F, Math.min(2.5F, 0.85F + distance * 0.075F));
-            float pulse = 1.0F + 0.025F * (float) Math.sin(System.nanoTime() / 180_000_000.0);
-            size *= pulse;
-
-            // Camera-facing skin portrait floating clearly above the target, not attached to its model.
-            PoseStack headPose = new PoseStack();
-            headPose.translate(dx, dy + 4.0, dz);
-            headPose.mulPose(camera.orientation);
-            headPose.scale(size, size, size);
-
-            collector.submitCustomGeometry(
-                    headPose,
-                    RenderTypes.entityCutout(target.skin()),
-                    (pose, buffer) -> {
-                        drawSkinFace(pose, buffer, 8.0F / 64.0F, 8.0F / 64.0F,
-                                16.0F / 64.0F, 16.0F / 64.0F);
-                        // Outer hat layer, drawn over the face exactly like the skin model.
-                        drawSkinFace(pose, buffer, 40.0F / 64.0F, 8.0F / 64.0F,
-                                48.0F / 64.0F, 16.0F / 64.0F);
-                    }
-            );
-
-            // A thin blue world-space tracer joins the floating portrait to the player's position.
-            PoseStack tracerPose = new PoseStack();
-            tracerPose.translate(dx, dy + 0.15, dz);
-            collector.submitCustomGeometry(
-                    tracerPose,
-                    RenderTypes.LINES,
-                    (pose, buffer) -> {
-                        buffer.addVertex(pose, 0.0F, 0.0F, 0.0F)
-                                .setColor(55, 145, 255, 245)
-                                .setNormal(pose, 0.0F, 1.0F, 0.0F)
-                                .setLineWidth(2.0F);
-                        buffer.addVertex(pose, 0.0F, 3.0F, 0.0F)
-                                .setColor(55, 145, 255, 245)
-                                .setNormal(pose, 0.0F, 1.0F, 0.0F)
-                                .setLineWidth(2.0F);
-                    }
-            );
-
+        long elapsed = Util.getMillis() - effectStartedAt;
+        float ageScale = Math.max(0.0F, Math.min(1.0F, elapsed / (float) EFFECT_DURATION_MS));
+        if (ageScale >= 1.0F) {
+            clear();
+            return;
         }
+
+        // These values reproduce the vanilla Elder Guardian apparition's
+        // camera-relative rotation, scale, placement, and 30-tick fade.
+        float alpha = 0.05F + 0.5F * (float) Math.sin(ageScale * Math.PI);
+        int alphaByte = Math.max(0, Math.min(255, Math.round(alpha * 255.0F)));
+
+        PoseStack poseStack = new PoseStack();
+        poseStack.mulPose(camera.orientation);
+        poseStack.mulPose(Axis.XP.rotationDegrees(60.0F - 150.0F * ageScale));
+        poseStack.scale(0.42553192F, -0.42553192F, -0.42553192F);
+        poseStack.translate(0.0F, -0.56F, 3.5F);
+
+        SubmitNodeCollector collector = context.submitNodeCollector();
+        collector.submitCustomGeometry(
+                poseStack,
+                RenderTypes.entityTranslucent(skin),
+                (pose, buffer) -> {
+                    // The face occupies the same central apparition area.
+                    drawFace(pose, buffer, -1.25F, -1.25F, 1.25F, 1.25F,
+                            0.0F, 8.0F / 64.0F, 8.0F / 64.0F,
+                            16.0F / 64.0F, 16.0F / 64.0F, alphaByte);
+
+                    // Player skin hat layer, drawn just in front of the face.
+                    drawFace(pose, buffer, -1.25F, -1.25F, 1.25F, 1.25F,
+                            0.01F, 40.0F / 64.0F, 8.0F / 64.0F,
+                            48.0F / 64.0F, 16.0F / 64.0F, alphaByte);
+                }
+        );
     }
 
-    private static void drawSkinFace(PoseStack.Pose pose,
-                                     com.mojang.blaze3d.vertex.VertexConsumer buffer,
-                                     float u0, float v0, float u1, float v1) {
-        vertex(pose, buffer, -0.5F, -0.5F, u0, v1);
-        vertex(pose, buffer,  0.5F, -0.5F, u1, v1);
-        vertex(pose, buffer,  0.5F,  0.5F, u1, v0);
-        vertex(pose, buffer, -0.5F,  0.5F, u0, v0);
+    private static void drawFace(PoseStack.Pose pose,
+                                 com.mojang.blaze3d.vertex.VertexConsumer buffer,
+                                 float left, float bottom, float right, float top,
+                                 float z, float u0, float v0, float u1, float v1,
+                                 int alpha) {
+        vertex(pose, buffer, left, bottom, z, u0, v1, alpha);
+        vertex(pose, buffer, right, bottom, z, u1, v1, alpha);
+        vertex(pose, buffer, right, top, z, u1, v0, alpha);
+        vertex(pose, buffer, left, top, z, u0, v0, alpha);
     }
 
     private static void vertex(PoseStack.Pose pose,
                                com.mojang.blaze3d.vertex.VertexConsumer buffer,
-                               float x, float y, float u, float v) {
-        buffer.addVertex(pose, x, y, 0.0F)
-                .setColor(-1)
+                               float x, float y, float z, float u, float v, int alpha) {
+        buffer.addVertex(pose, x, y, z)
+                .setColor(255, 255, 255, alpha)
                 .setUv(u, v)
                 .setUv1(0, 0)
                 .setUv2(240, 240)
