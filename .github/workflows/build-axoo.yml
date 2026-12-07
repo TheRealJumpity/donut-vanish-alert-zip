@@ -16,10 +16,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.5.1'
+          validate-wrappers: false
       - name: Build mod
         working-directory: donut-vanish-alert-1.0.4
-        shell: pwsh
-        run: .\gradlew.bat build
+        run: gradle build
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
