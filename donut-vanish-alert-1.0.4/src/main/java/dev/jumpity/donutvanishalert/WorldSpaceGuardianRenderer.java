@@ -46,9 +46,9 @@ public final class WorldSpaceGuardianRenderer {
             float pulse = 1.0F + 0.025F * (float) Math.sin(System.nanoTime() / 180_000_000.0);
             size *= pulse;
 
-            // Camera-relative billboard, anchored above the actual player's head.
+            // Camera-facing skin portrait floating clearly above the target, not attached to its model.
             PoseStack headPose = new PoseStack();
-            headPose.translate(dx, dy + 2.25, dz);
+            headPose.translate(dx, dy + 4.0, dz);
             headPose.mulPose(camera.orientation);
             headPose.scale(size, size, size);
 
@@ -64,7 +64,7 @@ public final class WorldSpaceGuardianRenderer {
                     }
             );
 
-            // A thin blue world-space tracer joins the floating face to the player.
+            // A thin blue world-space tracer joins the floating portrait to the player's position.
             PoseStack tracerPose = new PoseStack();
             tracerPose.translate(dx, dy + 0.15, dz);
             collector.submitCustomGeometry(
@@ -75,7 +75,7 @@ public final class WorldSpaceGuardianRenderer {
                                 .setColor(55, 145, 255, 245)
                                 .setNormal(pose, 0.0F, 1.0F, 0.0F)
                                 .setLineWidth(2.0F);
-                        buffer.addVertex(pose, 0.0F, 2.1F, 0.0F)
+                        buffer.addVertex(pose, 0.0F, 3.0F, 0.0F)
                                 .setColor(55, 145, 255, 245)
                                 .setNormal(pose, 0.0F, 1.0F, 0.0F)
                                 .setLineWidth(2.0F);
