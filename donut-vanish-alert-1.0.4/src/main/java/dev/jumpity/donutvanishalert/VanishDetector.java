@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Util;
 
@@ -38,8 +39,8 @@ public final class VanishDetector {
         // Show the title only after the camera-space player head has appeared first.
         if (pendingTitleName != null && client.player != null && now >= pendingTitleAt) {
             client.gui.hud.setTimes(10, Math.max(1, VanishAlertConfig.alertDurationSeconds) * 20, 10);
-            client.gui.hud.setTitle(Component.literal(pendingTitleName));
-            client.gui.hud.setSubtitle(Component.literal("is watching you."));
+            client.gui.hud.setTitle(Component.literal(pendingTitleName).withStyle(ChatFormatting.RED));
+            client.gui.hud.setSubtitle(Component.literal("is watching you.").withStyle(ChatFormatting.RED));
             pendingTitleName = null;
             pendingTitleAt = 0L;
         }
