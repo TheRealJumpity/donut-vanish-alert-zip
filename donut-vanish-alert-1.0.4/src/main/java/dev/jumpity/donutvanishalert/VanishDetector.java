@@ -103,7 +103,7 @@ public final class VanishDetector {
                         0.0, 0.0, 0.0
                 );
                 // The exact vanilla Elder Guardian curse sound.
-                client.player.playSound(SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, 1.0F, 1.0F);
+                client.player.playSound(SoundEvents.ELDER_GUARDIAN_CURSE, 1.0F, 1.0F);
             }
             DonutVanishAlertClient.LOGGER.info("Player entered Guardian range: {} ({})", name, reason);
         });
