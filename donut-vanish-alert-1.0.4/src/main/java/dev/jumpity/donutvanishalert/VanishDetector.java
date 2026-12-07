@@ -23,32 +23,42 @@ public final class VanishDetector {
 
     public static void tick(Minecraft client) {
         if (!VanishAlertConfig.enabled) {
-            nearbyPlayers.clear(); GuardianOverlay.setNearbyPlayers(List.of()); return;
+            nearbyPlayers.clear();
+            GuardianOverlay.setNearbyPlayers(List.of());
+            return;
         }
+
         long now = Util.getMillis();
         if (now - lastScan < SCAN_INTERVAL_MS) return;
         lastScan = now;
+
         LocalPlayer local = client.player;
         if (local == null || client.level == null) {
-            nearbyPlayers.clear(); GuardianOverlay.setNearbyPlayers(List.of()); return;
+            nearbyPlayers.clear();
+            GuardianOverlay.setNearbyPlayers(List.of());
+            return;
         }
 
         Map<UUID, AbstractClientPlayer> current = new LinkedHashMap<>();
-        double radius = VanishAlertConfig.radius;
+        // Four chunks by four chunks: a 64x64-block square centered on the local player.
+        double halfWidth = VanishAlertConfig.radius;
         for (AbstractClientPlayer player : client.level.players()) {
             if (player == local) continue;
-            double dx = player.getX() - local.getX();
-            double dz = player.getZ() - local.getZ();
-            if (dx * dx + dz * dz > radius * radius) continue;
+
+            double dx = Math.abs(player.getX() - local.getX());
+            double dz = Math.abs(player.getZ() - local.getZ());
+            if (dx > halfWidth || dz > halfWidth) continue;
+
             String name = player.getName().getString();
             if (VanishAlertConfig.isIgnored(name)) continue;
             current.put(player.getUUID(), player);
         }
 
+        // Alert exactly when a player enters the area; do not filter by gamemode.
         for (Map.Entry<UUID, AbstractClientPlayer> entry : current.entrySet()) {
             UUID id = entry.getKey();
-            long last = lastAlert.getOrDefault(id, Long.MIN_VALUE / 2);
             boolean entered = !nearbyPlayers.containsKey(id);
+            long last = lastAlert.getOrDefault(id, Long.MIN_VALUE / 2);
             boolean cooldownPassed = now - last >= VanishAlertConfig.cooldownSeconds * 1000L;
             if (entered && cooldownPassed) alert(client, entry.getValue());
         }
@@ -57,9 +67,10 @@ public final class VanishDetector {
         for (Map.Entry<UUID, AbstractClientPlayer> entry : current.entrySet()) {
             nearbyPlayers.put(entry.getKey(), entry.getValue().getName().getString());
         }
+
         GuardianOverlay.setNearbyPlayers(VanishAlertConfig.showNearbyList
                 ? new ArrayList<>(nearbyPlayers.values()) : List.of());
-        lastAlert.entrySet().removeIf(e -> now - e.getValue() > 300_000L);
+        lastAlert.entrySet().removeIf(entry -> now - entry.getValue() > 300_000L);
     }
 
     public static void triggerTestAlert(Minecraft client) {
@@ -69,7 +80,7 @@ public final class VanishDetector {
     private static void alert(Minecraft client, AbstractClientPlayer player) {
         Identifier skin = player.getSkin().body().texturePath();
         String reason = player.isInvisible() && VanishAlertConfig.alertOnInvisibleFlag
-                ? "invisible player detected" : "player detected nearby";
+                ? "invisible player detected" : "player entered detection area";
         alert(client, player.getName().getString(), skin, reason);
         lastAlert.put(player.getUUID(), Util.getMillis());
     }
@@ -81,7 +92,7 @@ public final class VanishDetector {
                 String message = format(VanishAlertConfig.chatTemplate, name, reason);
                 client.player.sendSystemMessage(Component.literal(message));
             }
-            DonutVanishAlertClient.LOGGER.info("Nearby player detected: {} ({})", name, reason);
+            DonutVanishAlertClient.LOGGER.info("Guardian alert: {} ({})", name, reason);
         });
     }
 
