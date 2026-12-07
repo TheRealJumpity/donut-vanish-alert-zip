@@ -57,7 +57,7 @@ public final class WorldSpaceGuardianRenderer {
 
             collector.submitCustomGeometry(
                     headPose,
-                    RenderTypes.entityCutoutNoCull(target.skin()),
+                    RenderTypes.entityCutout(target.skin()),
                     (pose, buffer) -> {
                         drawSkinFace(pose, buffer, 8.0F / 64.0F, 8.0F / 64.0F,
                                 16.0F / 64.0F, 16.0F / 64.0F);
@@ -72,7 +72,7 @@ public final class WorldSpaceGuardianRenderer {
             tracerPose.translate(dx, dy + 0.15, dz);
             collector.submitCustomGeometry(
                     tracerPose,
-                    RenderTypes.debugLineStrip(2.0),
+                    RenderTypes.LINES,
                     (pose, buffer) -> {
                         buffer.addVertex(pose, 0.0F, 0.0F, 0.0F)
                                 .setColor(55, 145, 255, 245)
